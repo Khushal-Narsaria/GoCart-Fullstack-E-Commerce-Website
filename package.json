@@ -1,26 +1,46 @@
 {
-  "name": "gocart",
+  "name": "gearloft-marketplace",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "next dev -p 5103",
+    "dev:server": "DEPLOY_TARGET=server next dev -p 5103",
     "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
+    "build:server": "prisma generate && DEPLOY_TARGET=server next build",
+    "start": "DEPLOY_TARGET=server next start -p 5103",
+    "preview": "serve out -l 5103",
+    "lint": "eslint .",
+    "typecheck": "prisma generate && tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "db:push": "prisma db push",
+    "db:seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
-    "next": "15.3.5",
-    "react": "^19.2.1",
-    "react-dom": "^19.2.1",
-    "react-redux": "^9.2.0",
-    "react-hot-toast": "^2.5.2",
-    "recharts": "^3.1.2",
-    "date-fns": "^4.1.0",
+    "@prisma/client": "^6.19.3",
+    "@reduxjs/toolkit": "^2.8.2",
     "lucide-react": "^0.525.0",
-    "@reduxjs/toolkit": "^2.8.2"
+    "next": "^15.5.29",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hot-toast": "^2.5.2",
+    "react-redux": "^9.2.0",
+    "recharts": "^3.1.2"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4",
-    "tailwindcss": "^4"
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.29",
+    "jsdom": "^29.1.1",
+    "prisma": "^6.19.3",
+    "serve": "^14.2.8",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }
