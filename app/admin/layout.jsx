@@ -1,17 +1,7 @@
-import AdminLayout from "@/components/admin/AdminLayout";
+import AdminLayout from "@/components/dash/AdminLayout";
 
-export const metadata = {
-    title: "GoCart. - Admin",
-    description: "GoCart. - Admin",
-};
+export const metadata = { title: "Admin" };
 
-export default function RootAdminLayout({ children }) {
-
-    return (
-        <>
-            <AdminLayout>
-                {children}
-            </AdminLayout>
-        </>
-    );
+export default function Layout({ children }) {
+    return <AdminLayout>{children}</AdminLayout>;
 }

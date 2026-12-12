@@ -1,135 +1,91 @@
 'use client'
-import { useEffect, useState } from "react"
-import { format } from "date-fns"
-import toast from "react-hot-toast"
-import { DeleteIcon } from "lucide-react"
-import { couponDummyData } from "@/assets/assets"
+import { useState } from "react";
+import { TicketPercentIcon, Trash2Icon } from "lucide-react";
+import toast from "react-hot-toast";
+import { errorMessage, getApi } from "@/lib/api";
+import { formatDate, useApiQuery } from "@/lib/hooks";
+import { Badge, Button, EmptyState, ErrorState, Field, PageHeader, Spinner } from "@/components/ui";
 
-export default function AdminCoupons() {
+const inAMonth = () => new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+const empty = () => ({ code: "", description: "", discount: "", forNewUser: false, expiresAt: inAMonth() });
 
-    const [coupons, setCoupons] = useState([])
+export default function Coupons() {
+    const { data: coupons, loading, error, reload, setData } = useApiQuery((api) => api.listCoupons());
+    const [form, setForm] = useState(empty);
+    const [saving, setSaving] = useState(false);
+    const [formError, setFormError] = useState("");
+    const set = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-    const [newCoupon, setNewCoupon] = useState({
-        code: '',
-        description: '',
-        discount: '',
-        forNewUser: false,
-        forMember: false,
-        isPublic: false,
-        expiresAt: new Date()
-    })
-
-    const fetchCoupons = async () => {
-        setCoupons(couponDummyData)
-    }
-
-    const handleAddCoupon = async (e) => {
-        e.preventDefault()
-        // Logic to add a coupon
-
-
-    }
-
-    const handleChange = (e) => {
-        setNewCoupon({ ...newCoupon, [e.target.name]: e.target.value })
-    }
-
-    const deleteCoupon = async (code) => {
-        // Logic to delete a coupon
-
-
-    }
-
-    useEffect(() => {
-        fetchCoupons();
-    }, [])
+    const create = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        setFormError("");
+        try {
+            const c = await (await getApi()).createCoupon({ ...form, discount: Number(form.discount), expiresAt: `${form.expiresAt}T23:59:59.000Z` });
+            setData((list) => [c, ...list]);
+            setForm(empty());
+            toast.success(`Coupon ${c.code} created`);
+        } catch (err) { setFormError(errorMessage(err)); }
+        setSaving(false);
+    };
+    const remove = async (code) => {
+        if (!window.confirm(`Delete coupon ${code}? Customers will no longer be able to use it.`)) return;
+        try {
+            await (await getApi()).deleteCoupon(code);
+            setData((list) => list.filter((c) => c.code !== code));
+            toast.success(`Coupon ${code} deleted`);
+        } catch (e) { toast.error(errorMessage(e)); }
+    };
 
     return (
-        <div className="text-slate-500 mb-40">
-
-            {/* Add Coupon */}
-            <form onSubmit={(e) => toast.promise(handleAddCoupon(e), { loading: "Adding coupon..." })} className="max-w-sm text-sm">
-                <h2 className="text-2xl">Add <span className="text-slate-800 font-medium">Coupons</span></h2>
-                <div className="flex gap-2 max-sm:flex-col mt-2">
-                    <input type="text" placeholder="Coupon Code" className="w-full mt-2 p-2 border border-slate-200 outline-slate-400 rounded-md"
-                        name="code" value={newCoupon.code} onChange={handleChange} required
-                    />
-                    <input type="number" placeholder="Coupon Discount (%)" min={1} max={100} className="w-full mt-2 p-2 border border-slate-200 outline-slate-400 rounded-md"
-                        name="discount" value={newCoupon.discount} onChange={handleChange} required
-                    />
-                </div>
-                <input type="text" placeholder="Coupon Description" className="w-full mt-2 p-2 border border-slate-200 outline-slate-400 rounded-md"
-                    name="description" value={newCoupon.description} onChange={handleChange} required
-                />
-
-                <label>
-                    <p className="mt-3">Coupon Expiry Date</p>
-                    <input type="date" placeholder="Coupon Expires At" className="w-full mt-1 p-2 border border-slate-200 outline-slate-400 rounded-md"
-                        name="expiresAt" value={format(newCoupon.expiresAt, 'yyyy-MM-dd')} onChange={handleChange}
-                    />
-                </label>
-
-                <div className="mt-5">
-                    <div className="flex gap-2 mt-3">
-                        <label className="relative inline-flex items-center cursor-pointer text-gray-900 gap-3">
-                            <input type="checkbox" className="sr-only peer"
-                                name="forNewUser" checked={newCoupon.forNewUser}
-                                onChange={(e) => setNewCoupon({ ...newCoupon, forNewUser: e.target.checked })}
-                            />
-                            <div className="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-green-600 transition-colors duration-200"></div>
-                            <span className="dot absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform duration-200 ease-in-out peer-checked:translate-x-5"></span>
-                        </label>
-                        <p>For New User</p>
+        <>
+            <PageHeader eyebrow="Admin" title="Coupons" text="Coupons are validated at checkout: expiry and first-order rules are enforced by the data layer." />
+            <div className="grid gap-8 xl:grid-cols-[380px_1fr]">
+                <form onSubmit={create} className="card grid h-fit gap-4 p-6" aria-labelledby="new-coupon">
+                    <h2 id="new-coupon" className="text-lg font-semibold">New coupon</h2>
+                    <div className="grid grid-cols-2 gap-4">
+                        <Field label="Code" name="code" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} required pattern="[A-Za-z0-9]{3,20}" hint="3-20 letters/digits" />
+                        <Field label="Discount (%)" type="number" name="discount" min={1} max={90} value={form.discount} onChange={set} required />
                     </div>
-                    <div className="flex gap-2 mt-3">
-                        <label className="relative inline-flex items-center cursor-pointer text-gray-900 gap-3">
-                            <input type="checkbox" className="sr-only peer"
-                                name="forMember" checked={newCoupon.forMember}
-                                onChange={(e) => setNewCoupon({ ...newCoupon, forMember: e.target.checked })}
-                            />
-                            <div className="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-green-600 transition-colors duration-200"></div>
-                            <span className="dot absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform duration-200 ease-in-out peer-checked:translate-x-5"></span>
-                        </label>
-                        <p>For Member</p>
-                    </div>
-                </div>
-                <button className="mt-4 p-2 px-10 rounded bg-slate-700 text-white active:scale-95 transition">Add Coupon</button>
-            </form>
-
-            {/* List Coupons */}
-            <div className="mt-14">
-                <h2 className="text-2xl">List <span className="text-slate-800 font-medium">Coupons</span></h2>
-                <div className="overflow-x-auto mt-4 rounded-lg border border-slate-200 max-w-4xl">
-                    <table className="min-w-full bg-white text-sm">
-                        <thead className="bg-slate-50">
-                            <tr>
-                                <th className="py-3 px-4 text-left font-semibold text-slate-600">Code</th>
-                                <th className="py-3 px-4 text-left font-semibold text-slate-600">Description</th>
-                                <th className="py-3 px-4 text-left font-semibold text-slate-600">Discount</th>
-                                <th className="py-3 px-4 text-left font-semibold text-slate-600">Expires At</th>
-                                <th className="py-3 px-4 text-left font-semibold text-slate-600">New User</th>
-                                <th className="py-3 px-4 text-left font-semibold text-slate-600">For Member</th>
-                                <th className="py-3 px-4 text-left font-semibold text-slate-600">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-200">
-                            {coupons.map((coupon) => (
-                                <tr key={coupon.code} className="hover:bg-slate-50">
-                                    <td className="py-3 px-4 font-medium text-slate-800">{coupon.code}</td>
-                                    <td className="py-3 px-4 text-slate-800">{coupon.description}</td>
-                                    <td className="py-3 px-4 text-slate-800">{coupon.discount}%</td>
-                                    <td className="py-3 px-4 text-slate-800">{format(coupon.expiresAt, 'yyyy-MM-dd')}</td>
-                                    <td className="py-3 px-4 text-slate-800">{coupon.forNewUser ? 'Yes' : 'No'}</td>
-                                    <td className="py-3 px-4 text-slate-800">{coupon.forMember ? 'Yes' : 'No'}</td>
-                                    <td className="py-3 px-4 text-slate-800">
-                                        <DeleteIcon onClick={() => toast.promise(deleteCoupon(coupon.code), { loading: "Deleting coupon..." })} className="w-5 h-5 text-red-500 hover:text-red-800 cursor-pointer" />
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                    <Field label="Description" name="description" value={form.description} onChange={set} required minLength={3} />
+                    <Field label="Expires on" type="date" name="expiresAt" value={form.expiresAt} min={new Date().toISOString().slice(0, 10)} onChange={set} required />
+                    <label className="flex items-center gap-3 text-sm">
+                        <input type="checkbox" checked={form.forNewUser} onChange={(e) => setForm({ ...form, forNewUser: e.target.checked })} className="size-4 accent-[#e8b04b]" />
+                        First order only
+                    </label>
+                    {formError && <p role="alert" className="text-sm text-danger">{formError}</p>}
+                    <Button type="submit" loading={saving}>Create coupon</Button>
+                </form>
+                <div>
+                    {loading ? <Spinner /> : error ? <ErrorState message={error} onRetry={reload} /> : coupons.length === 0 ? (
+                        <EmptyState icon={TicketPercentIcon} title="No coupons" text="Create one to offer a discount at checkout." />
+                    ) : (
+                        <div className="card overflow-x-auto">
+                            <table className="w-full min-w-[560px] text-left text-sm">
+                                <thead className="border-b border-line text-xs uppercase tracking-wider text-subtle">
+                                    <tr>{["Code", "Discount", "Rules", "Expires", ""].map((h, i) => <th key={i} scope="col" className="px-5 py-3 font-medium">{h || <span className="sr-only">Actions</span>}</th>)}</tr>
+                                </thead>
+                                <tbody className="divide-y divide-line">
+                                    {coupons.map((c) => {
+                                        const expired = new Date(c.expiresAt) < new Date();
+                                        return (
+                                            <tr key={c.code}>
+                                                <td className="px-5 py-3"><span className="font-mono font-medium">{c.code}</span><span className="block text-xs text-subtle">{c.description}</span></td>
+                                                <td className="px-5 py-3 tabular-nums">{c.discount}%</td>
+                                                <td className="px-5 py-3">{c.forNewUser ? <Badge tone="accent">First order</Badge> : <Badge>Everyone</Badge>}</td>
+                                                <td className="px-5 py-3 text-muted">{formatDate(c.expiresAt)} {expired && <Badge tone="danger">expired</Badge>}</td>
+                                                <td className="px-5 py-3 text-right">
+                                                    <button type="button" onClick={() => remove(c.code)} aria-label={`Delete coupon ${c.code}`} title="Delete" className="grid size-9 place-items-center rounded-lg text-muted hover:bg-danger/10 hover:text-danger"><Trash2Icon size={16} /></button>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
                 </div>
             </div>
-        </div>
-    )
+        </>
+    );
 }

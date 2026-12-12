@@ -1,55 +1,48 @@
 'use client'
-import { XIcon } from "lucide-react"
-import { useState } from "react"
-import { toast } from "react-hot-toast"
+import { useState } from "react";
+import toast from "react-hot-toast";
+import { errorMessage, getApi } from "@/lib/api";
+import { Button, Field, Modal } from "./ui";
 
-const AddressModal = ({ setShowAddressModal }) => {
+const empty = { name: "", email: "", street: "", city: "", state: "", zip: "", country: "", phone: "" };
 
-    const [address, setAddress] = useState({
-        name: '',
-        email: '',
-        street: '',
-        city: '',
-        state: '',
-        zip: '',
-        country: '',
-        phone: ''
-    })
+export default function AddressModal({ onClose, onSaved, defaults = {} }) {
+    const [form, setForm] = useState({ ...empty, ...defaults });
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState("");
+    const set = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-    const handleAddressChange = (e) => {
-        setAddress({
-            ...address,
-            [e.target.name]: e.target.value
-        })
-    }
-
-    const handleSubmit = async (e) => {
-        e.preventDefault()
-
-        setShowAddressModal(false)
-    }
+    const submit = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        setError("");
+        try {
+            const address = await (await getApi()).addAddress(form);
+            toast.success("Address saved");
+            onSaved(address);
+        } catch (err) {
+            setError(errorMessage(err));
+        } finally {
+            setSaving(false);
+        }
+    };
 
     return (
-        <form onSubmit={e => toast.promise(handleSubmit(e), { loading: 'Adding Address...' })} className="fixed inset-0 z-50 bg-white/60 backdrop-blur h-screen flex items-center justify-center">
-            <div className="flex flex-col gap-5 text-slate-700 w-full max-w-sm mx-6">
-                <h2 className="text-3xl ">Add New <span className="font-semibold">Address</span></h2>
-                <input name="name" onChange={handleAddressChange} value={address.name} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="text" placeholder="Enter your name" required />
-                <input name="email" onChange={handleAddressChange} value={address.email} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="email" placeholder="Email address" required />
-                <input name="street" onChange={handleAddressChange} value={address.street} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="text" placeholder="Street" required />
-                <div className="flex gap-4">
-                    <input name="city" onChange={handleAddressChange} value={address.city} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="text" placeholder="City" required />
-                    <input name="state" onChange={handleAddressChange} value={address.state} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="text" placeholder="State" required />
+        <Modal title="Add a delivery address" onClose={onClose}>
+            <form onSubmit={submit} className="grid gap-4">
+                <Field label="Full name" name="name" value={form.name} onChange={set} required autoComplete="name" />
+                <Field label="Email" type="email" name="email" value={form.email} onChange={set} required autoComplete="email" />
+                <Field label="Street address" name="street" value={form.street} onChange={set} required autoComplete="street-address" />
+                <div className="grid grid-cols-2 gap-4">
+                    <Field label="City" name="city" value={form.city} onChange={set} required autoComplete="address-level2" />
+                    <Field label="State / region" name="state" value={form.state} onChange={set} required autoComplete="address-level1" />
+                    <Field label="ZIP / postal code" name="zip" value={form.zip} onChange={set} required autoComplete="postal-code" />
+                    <Field label="Country" name="country" value={form.country} onChange={set} required autoComplete="country-name" />
                 </div>
-                <div className="flex gap-4">
-                    <input name="zip" onChange={handleAddressChange} value={address.zip} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="number" placeholder="Zip code" required />
-                    <input name="country" onChange={handleAddressChange} value={address.country} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="text" placeholder="Country" required />
-                </div>
-                <input name="phone" onChange={handleAddressChange} value={address.phone} className="p-2 px-4 outline-none border border-slate-200 rounded w-full" type="text" placeholder="Phone" required />
-                <button className="bg-slate-800 text-white text-sm font-medium py-2.5 rounded-md hover:bg-slate-900 active:scale-95 transition-all">SAVE ADDRESS</button>
-            </div>
-            <XIcon size={30} className="absolute top-5 right-5 text-slate-500 hover:text-slate-700 cursor-pointer" onClick={() => setShowAddressModal(false)} />
-        </form>
-    )
+                <Field label="Phone" type="tel" name="phone" value={form.phone} onChange={set} required autoComplete="tel" />
+                {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+                <Button type="submit" loading={saving} className="mt-2">Save address</Button>
+            </form>
+        </Modal>
+    );
 }
-
-export default AddressModal
