@@ -1,102 +1,153 @@
 <div align="center">
 
-# GoCart — Multi-Vendor E-Commerce Platform
+# Gearloft: a multi-vendor marketplace
 
-**A multi-vendor marketplace storefront with seller and admin dashboards, built with Next.js 15, Redux Toolkit and Tailwind CSS.**
+**Sign up, open a store, get approved by an admin, list products, check out with coupons and track orders. Every flow works, both on a static GitHub Pages demo and on a real Next.js + Prisma server.**
 
-[![Live demo](https://img.shields.io/badge/demo-live-22c55e)](https://khushal-narsaria.github.io/GoCart-Fullstack-E-Commerce-Website/)
+[![Live demo](https://img.shields.io/badge/demo-live-e8b04b)](https://khushal-narsaria.github.io/GoCart-Fullstack-E-Commerce-Website/)
+[![CI](https://github.com/Khushal-Narsaria/GoCart-Fullstack-E-Commerce-Website/actions/workflows/ci.yml/badge.svg)](https://github.com/Khushal-Narsaria/GoCart-Fullstack-E-Commerce-Website/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)
-![Redux Toolkit](https://img.shields.io/badge/Redux_Toolkit-2-764abc?logo=redux&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?logo=tailwindcss&logoColor=white)
+![TypeScript data layer](https://img.shields.io/badge/data_layer-TypeScript-3178c6?logo=typescript&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-6-2d3748?logo=prisma&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE.md)
 
 </div>
 
-<!-- live-links -->
-> 🔗 **Live demo:** [khushal-narsaria.github.io/GoCart-Fullstack-E-Commerce-Website](https://khushal-narsaria.github.io/GoCart-Fullstack-E-Commerce-Website/)  
-> 👤 **Portfolio:** [khushal-narsaria.github.io](https://khushal-narsaria.github.io/)  
-<!-- live-links -->
+> **Live demo:** [khushal-narsaria.github.io/GoCart-Fullstack-E-Commerce-Website](https://khushal-narsaria.github.io/GoCart-Fullstack-E-Commerce-Website/)
+> The Pages demo runs the whole marketplace in your browser: data is saved in `localStorage` and seeded with a demo catalogue. Use **Reset demo data** in the top banner to start again.
 
-![GoCart home page](docs/screenshots/home.png)
+![Gearloft home page](docs/screenshots/home-desktop.png)
+
+## Demo accounts
+
+These exist only in the demo seed (browser store, or `npm run db:seed` on a server).
+
+| Role | Email | Password | What to try |
+|---|---|---|---|
+| Admin | `admin@gearloft.demo` | `demo-admin-1` | Approve the pending store, toggle stores, create and delete coupons, view the live dashboard |
+| Seller (Pulse Audio) | `seller@gearloft.demo` | `demo-seller-1` | Add, edit, stock-toggle and delete products; move orders to delivered |
+| Customer | `shopper@gearloft.demo` | `demo-shopper-1` | Check out with coupon `LOFT10`, review delivered orders |
+| Seller awaiting approval | `pending@gearloft.demo` | `demo-pending-1` | See the locked seller dashboard until an admin approves "Fernway Cycles" |
+
+New accounts can use the first-order coupon `WELCOME15`.
 
 ## Features
 
-**Storefront**
-- Home page with hero banners, category marquee, latest and best-selling products
-- Shop page with search (`/shop?search=`), product cards, ratings and discounts
-- Product detail pages with image gallery, description and reviews tabs, and a link to the seller's store
-- Cart with quantity controls, payment-method choice (COD / Stripe), saved addresses and coupon field
-  (the cart is kept in Redux and persisted to `localStorage`, so it survives reloads)
-- Order history and pricing (seller plans) pages
+**Customers**
+- Sign up / sign in. Passwords are hashed with PBKDF2-SHA256 (Web Crypto) and a per-user salt, in the browser store as well as on the server.
+- Shop with search, category filters and sorting; product pages with gallery, verified-buyer reviews and the seller's store page.
+- A cart that persists across reloads. Checkout recalculates every price from the catalogue (client prices are ignored), drops unavailable items, and validates coupons for expiry and first-order rules.
+- One checkout is split into one order per seller. The coupon discount is rounded per order, so the total you see equals the sum of the orders.
+- Order history with a status tracker; one review per product per delivered order.
+- The newsletter signup is persisted and de-duplicated.
 
-**Seller dashboard (`/store`)**
-- Earnings, orders, products and ratings overview with recent reviews
-- Add and manage products, view and update store orders
+**Sellers**
+- Apply for a store (a customer account is upgraded to seller). Unique usernames, validated contact details, optional logo upload (resized in the browser).
+- The dashboard stays locked until an admin approves the store. If the store is rejected, the seller can edit the application and re-apply.
+- Add and edit products with validation (offer price ≤ list price, 1-4 images, length limits), toggle stock, delete.
+- Manage orders: Placed → Processing → Shipped → Delivered (or Cancelled). Cash-on-delivery orders are marked paid on delivery.
+- Dashboard figures (products, paid earnings, open orders, reviews) are computed from that store's own data.
 
-**Admin dashboard (`/admin`)**
-- Platform totals (products, revenue, orders, stores) and an orders-per-day chart (Recharts)
-- Store list, store approval queue and coupon management
+**Admins**
+- A dashboard computed from real data: revenue, orders, live/pending stores, products, customers, newsletter subscribers, and orders per day (Recharts).
+- An approval queue (approve or reject) and an active/inactive toggle that hides a store's products without deleting them.
+- Coupon create/delete with validation (code format, 1-90%, future expiry, first-order-only flag).
+
+**Guards.** `/admin` needs the admin role and `/store` needs an approved seller. Visitors who aren't signed in are sent to `/login?next=…`. More importantly, the data layer re-checks the role on every call, so a seller can't edit another store's products or orders, and only admins can approve stores or manage coupons.
 
 ## Screenshots
 
-| Shop | Product page |
-|---|---|
-| ![Shop](docs/screenshots/shop.png) | ![Product](docs/screenshots/product.png) |
+| Product (mobile) | Cart and checkout | Admin (mobile) |
+|---|---|---|
+| ![Product page on mobile](docs/screenshots/product-mobile.png) | ![Cart](docs/screenshots/cart-desktop.png) | ![Admin dashboard on mobile](docs/screenshots/admin-mobile.png) |
 
-| Cart & checkout | Store page |
-|---|---|
-| ![Cart](docs/screenshots/cart.png) | ![Store page](docs/screenshots/store-page.png) |
+| Admin dashboard | Store approvals | Seller orders |
+|---|---|---|
+| ![Admin dashboard](docs/screenshots/admin-desktop.png) | ![Approvals](docs/screenshots/admin-approve-desktop.png) | ![Seller orders](docs/screenshots/seller-orders-desktop.png) |
 
-| Seller dashboard | Admin dashboard |
-|---|---|
-| ![Seller dashboard](docs/screenshots/store-dashboard.png) | ![Admin dashboard](docs/screenshots/admin-dashboard.png) |
+More, captured at 375, 768 and 1280 px, are in [`docs/screenshots/`](docs/screenshots). They are generated by `scripts/screenshots.mjs`, which fails if the browser logs any console error.
 
-## Tech stack
+## Architecture
 
-| Area | Technologies |
-|---|---|
-| Framework | Next.js 15 (App Router, static export), React 19 |
-| State | Redux Toolkit slices: cart, products, addresses, ratings |
-| Styling | Tailwind CSS 4, Lucide icons |
-| Charts & UX | Recharts, react-hot-toast, date-fns |
-| Data model | Prisma schema (`prisma/schema.prisma`): users, stores, products, orders, ratings, addresses, coupons |
-| Hosting | GitHub Pages via GitHub Actions |
+The UI talks to one typed interface, `MarketApi` ([`lib/data/types.ts`](lib/data/types.ts)). All business rules live once in `Marketplace` ([`lib/data/marketplace.ts`](lib/data/marketplace.ts)), and `Marketplace` runs on top of a small storage interface (`Database` / `Table`) with two implementations.
 
-> **Data:** the app currently runs on the sample catalogue in `assets/assets.js` (products, stores, orders, ratings). The Prisma schema defines the database model for connecting a PostgreSQL backend.
+```mermaid
+flowchart LR
+    UI["Next.js pages + Redux Toolkit<br/>(cart, auth, product slices)"] --> API{{"MarketApi (typed)"}}
+    API -- "GitHub Pages<br/>NEXT_PUBLIC_DATA_MODE=local" --> M1["Marketplace<br/>rules + role checks"]
+    M1 --> LS[("SnapshotDatabase<br/>localStorage")]
+    API -- "Server deploy<br/>DEPLOY_TARGET=server" --> HTTP["HttpMarketApi<br/>POST /api/rpc/&lt;method&gt;/"]
+    HTTP --> RH["Route handler<br/>signed httpOnly cookie · same-origin check"]
+    RH --> M2["Marketplace<br/>(same code)"]
+    M2 --> PR[("PrismaDatabase<br/>SQLite locally · Postgres-ready")]
+    Core["core.ts: PBKDF2 hashing, validation,<br/>priceCart / splitByStore"] -.-> M1
+    Core -.-> M2
+```
+
+- **Static build (default):** `output: "export"`. Route handlers are named `route.server.ts`, and `pageExtensions` only includes `server.ts` when `DEPLOY_TARGET=server`, so the Pages export contains no API. Product and store pages use query strings (`/product?id=…`, `/shop/store?u=…`), so products created in the browser get working pages.
+- **Server build:** `DEPLOY_TARGET=server next build` adds `/api/rpc/[method]`, which only accepts an allow-listed method name. Sessions are HMAC-signed, `HttpOnly`, `SameSite=Lax` cookies, and `SESSION_SECRET` is required in production. The Prisma schema avoids enums, lists and `Json` columns, so moving to Postgres is a one-line provider change. `vercel.json` is included.
 
 ## Getting started
 
 ```bash
 git clone https://github.com/Khushal-Narsaria/GoCart-Fullstack-E-Commerce-Website.git
 cd GoCart-Fullstack-E-Commerce-Website
-npm install
-npm run dev        # http://localhost:3000
+npm ci
+npm run dev                 # browser-store mode on http://localhost:5103
 ```
 
-Production build (static export to `out/`):
+Server mode with Prisma + SQLite:
 
 ```bash
-npm run build
+cp .env.example .env        # set SESSION_SECRET
+npm run db:push && npm run db:seed
+npm run build:server && npm start   # http://localhost:5103
 ```
 
-For a sub-path deployment (as on GitHub Pages), set `NEXT_PUBLIC_BASE_PATH=/GoCart-Fullstack-E-Commerce-Website` before building. `.github/workflows/deploy.yml` does this automatically on every push.
+| Variable | Used in | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_BASE_PATH` | static build | Sub-path for GitHub Pages (set by the deploy workflow) |
+| `NEXT_PUBLIC_CURRENCY_SYMBOL` | both | Currency symbol (default `$`) |
+| `DEPLOY_TARGET=server` | server | Build route handlers and use the HTTP data layer |
+| `DATABASE_URL` | server | `file:./dev.db` for SQLite, or a Postgres URL once the provider is switched |
+| `SESSION_SECRET` | server | 32+ characters; the server refuses to sign sessions without it in production |
+
+## Tests
+
+```bash
+npm test             # Vitest: 32 tests (pricing, hashing, validation, marketplace rules, guards, slices, HTTP client)
+npm run build && npm run test:e2e   # Playwright against the static export: buy flow, admin approval, role guard, newsletter
+npm run lint && npm run typecheck
+```
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type-check, unit tests, both builds (static and server) and the Playwright suite. [`deploy.yml`](.github/workflows/deploy.yml) publishes the static export to GitHub Pages.
 
 ## Project structure
 
 ```
-app/(public)/     storefront: home, shop, product/[productId], shop/[username], cart, orders, pricing
-app/store/        seller dashboard: overview, add-product, manage-product, orders
-app/admin/        admin dashboard: overview, stores, approve, coupons
-components/       UI components (Navbar, ProductCard, OrderSummary, charts, …)
-lib/features/     Redux Toolkit slices (cart, product, address, rating)
-prisma/           database schema
-assets/           product images and sample data
+app/(public)/        storefront: home, shop, product, shop/store, cart, orders, login, create-store
+app/store/           seller dashboard (overview, add/edit product, products, orders)
+app/admin/           admin console (overview, stores, approvals, coupons)
+app/api/rpc/         server-mode route handler (route.server.ts)
+components/          UI kit (ui.jsx), navbar, cards, modals, dashboard shell
+lib/data/            typed data layer: types, core rules, Marketplace, browser store, HTTP client, seed
+lib/server/          Prisma adapter and signed-cookie sessions
+lib/features/        Redux Toolkit slices (cart, auth, product)
+prisma/              schema (SQLite/Postgres portable)
+tests/unit, tests/e2e
 ```
+
+## Limitations (honest notes)
+
+- **The Pages demo is client-side only.** Role checks run in the data layer, but in browser mode that layer runs in the visitor's own browser, so anyone could edit `localStorage`. Real enforcement needs server mode, where the same checks run behind a signed cookie.
+- **Payments:** only cash on delivery. No payment provider is integrated, and the UI says so.
+- **Server mode** has been verified locally (SQLite: sign-in cookie, role 403s, coupon quote, order placement, admin dashboard, cross-origin block). It has **not** been deployed to Vercel from this repo, and Postgres has not been run. In server mode, uploaded images are stored as data URLs in the database, which is fine for a demo; production would use object storage.
+- Writes in server mode are not wrapped in a database transaction (one checkout inserts one row per seller order).
+- The seed catalogue, orders and reviews are demo data (the reviews are labelled "Demo review").
 
 ## Credits
 
-Built on the open-source [GoCart](https://github.com/GreatStackDev/goCart) template by GreatStack (MIT License), extended with static-export deployment, pre-rendered product/store routes and a persistent cart.
+Started from the open-source [GoCart](https://github.com/GreatStackDev/goCart) template by GreatStack (MIT). The template shipped the storefront UI with stubbed admin, seller and checkout logic. This version adds the data layer, auth, store approval, product management, coupons, checkout, order management, the Prisma server mode, the Gearloft visual identity and the tests. Product photos come from the template's assets.
 
 ## Author
 
