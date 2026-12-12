@@ -1,59 +1,45 @@
 'use client'
-import { storesDummyData } from "@/assets/assets"
-import StoreInfo from "@/components/admin/StoreInfo"
-import Loading from "@/components/Loading"
-import { useEffect, useState } from "react"
-import toast from "react-hot-toast"
+import { StoreIcon } from "lucide-react";
+import toast from "react-hot-toast";
+import { errorMessage, getApi } from "@/lib/api";
+import { useApiQuery } from "@/lib/hooks";
+import { fetchProducts } from "@/lib/features/productSlice";
+import { useAppDispatch } from "@/lib/store";
+import StoreCard from "@/components/dash/StoreCard";
+import { EmptyState, ErrorState, PageHeader, Spinner, Toggle } from "@/components/ui";
 
 export default function AdminStores() {
+    const { data, loading, error, reload, setData } = useApiQuery((api) => api.listStores());
+    const dispatch = useAppDispatch();
 
-    const [stores, setStores] = useState([])
-    const [loading, setLoading] = useState(true)
+    const toggle = async (store) => {
+        try {
+            const updated = await (await getApi()).toggleStoreActive(store.id);
+            setData((list) => list.map((s) => (s.id === store.id ? { ...s, ...updated } : s)));
+            dispatch(fetchProducts());
+            toast.success(`${store.name} ${updated.isActive ? "activated" : "deactivated"}`);
+        } catch (e) { toast.error(errorMessage(e)); }
+    };
 
-    const fetchStores = async () => {
-        setStores(storesDummyData)
-        setLoading(false)
-    }
-
-    const toggleIsActive = async (storeId) => {
-        // Logic to toggle the status of a store
-
-    }
-
-    useEffect(() => {
-        fetchStores()
-    }, [])
-
-    return !loading ? (
-        <div className="text-slate-500 mb-28">
-            <h1 className="text-2xl">Live <span className="text-slate-800 font-medium">Stores</span></h1>
-
-            {stores.length ? (
-                <div className="flex flex-col gap-4 mt-4">
-                    {stores.map((store) => (
-                        <div key={store.id} className="bg-white border border-slate-200 rounded-lg shadow-sm p-6 flex max-md:flex-col gap-4 md:items-end max-w-4xl" >
-                            {/* Store Info */}
-                            <StoreInfo store={store} />
-
-                            {/* Actions */}
-                            <div className="flex items-center gap-3 pt-2 flex-wrap">
-                                <p>Active</p>
-                                <label className="relative inline-flex items-center cursor-pointer text-gray-900">
-                                    <input type="checkbox" className="sr-only peer" onChange={() => toast.promise(toggleIsActive(store.id), { loading: "Updating data..." })} checked={store.isActive} />
-                                    <div className="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-green-600 transition-colors duration-200"></div>
-                                    <span className="dot absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform duration-200 ease-in-out peer-checked:translate-x-4"></span>
+    if (loading) return <Spinner label="Loading stores" />;
+    if (error) return <ErrorState message={error} onRetry={reload} />;
+    const stores = data.filter((s) => s.status !== "pending");
+    return (
+        <>
+            <PageHeader eyebrow="Admin" title="Stores" text="Deactivating a store hides its products from the shop without deleting anything." />
+            {stores.length === 0 ? <EmptyState icon={StoreIcon} title="No stores yet" /> : (
+                <div className="space-y-4">
+                    {stores.map((s) => (
+                        <StoreCard key={s.id} store={s}>
+                            {s.status === "approved" && (
+                                <label className="flex items-center gap-3 text-sm text-muted">
+                                    Active <Toggle checked={s.isActive} onChange={() => toggle(s)} label={`${s.name} active`} />
                                 </label>
-                            </div>
-                        </div>
+                            )}
+                        </StoreCard>
                     ))}
-
                 </div>
-            ) : (
-                <div className="flex items-center justify-center h-80">
-                    <h1 className="text-3xl text-slate-400 font-medium">No stores Available</h1>
-                </div>
-            )
-            }
-        </div>
-    ) : <Loading />
+            )}
+        </>
+    );
 }

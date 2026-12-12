@@ -1,15 +1,13 @@
-'use client'
-import Banner from "@/components/Banner";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import DemoBanner from "@/components/DemoBanner";
 
 export default function PublicLayout({ children }) {
-
     return (
         <>
-            <Banner />
+            <DemoBanner />
             <Navbar />
-            {children}
+            <main id="main" className="mx-auto w-full max-w-7xl px-4 sm:px-6">{children}</main>
             <Footer />
         </>
     );

@@ -1,17 +1,7 @@
-import StoreLayout from "@/components/store/StoreLayout";
+import SellerLayout from "@/components/dash/SellerLayout";
 
-export const metadata = {
-    title: "GoCart. - Store Dashboard",
-    description: "GoCart. - Store Dashboard",
-};
+export const metadata = { title: "Seller dashboard" };
 
-export default function RootAdminLayout({ children }) {
-
-    return (
-        <>
-            <StoreLayout>
-                {children}
-            </StoreLayout>
-        </>
-    );
+export default function Layout({ children }) {
+    return <SellerLayout>{children}</SellerLayout>;
 }

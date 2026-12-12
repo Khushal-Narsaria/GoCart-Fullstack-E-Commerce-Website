@@ -41,3 +41,11 @@ yarn-error.log*
 next-env.d.ts
 
 /app/generated/prisma
+
+# local SQLite database (server mode)
+prisma/*.db
+prisma/*.db-journal
+
+# playwright
+/test-results/
+/playwright-report/

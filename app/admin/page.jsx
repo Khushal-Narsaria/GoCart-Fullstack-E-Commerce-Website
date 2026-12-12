@@ -1,62 +1,35 @@
 'use client'
-import { dummyAdminDashboardData } from "@/assets/assets"
-import Loading from "@/components/Loading"
-import OrdersAreaChart from "@/components/OrdersAreaChart"
-import { CircleDollarSignIcon, ShoppingBasketIcon, StoreIcon, TagsIcon } from "lucide-react"
-import { useEffect, useState } from "react"
+import Link from "next/link";
+import { BanknoteIcon, ClipboardListIcon, MailIcon, PackageIcon, ShieldCheckIcon, StoreIcon, UsersIcon } from "lucide-react";
+import { formatMoney, useApiQuery } from "@/lib/hooks";
+import { StatCard } from "@/components/dash/DashboardShell";
+import OrdersChart from "@/components/dash/OrdersChart";
+import { ErrorState, PageHeader, Spinner } from "@/components/ui";
 
-export default function AdminDashboard() {
-
-    const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '$'
-
-    const [loading, setLoading] = useState(true)
-    const [dashboardData, setDashboardData] = useState({
-        products: 0,
-        revenue: 0,
-        orders: 0,
-        stores: 0,
-        allOrders: [],
-    })
-
-    const dashboardCardsData = [
-        { title: 'Total Products', value: dashboardData.products, icon: ShoppingBasketIcon },
-        { title: 'Total Revenue', value: currency + dashboardData.revenue, icon: CircleDollarSignIcon },
-        { title: 'Total Orders', value: dashboardData.orders, icon: TagsIcon },
-        { title: 'Total Stores', value: dashboardData.stores, icon: StoreIcon },
-    ]
-
-    const fetchDashboardData = async () => {
-        setDashboardData(dummyAdminDashboardData)
-        setLoading(false)
-    }
-
-    useEffect(() => {
-        fetchDashboardData()
-    }, [])
-
-    if (loading) return <Loading />
-
+export default function AdminOverview() {
+    const { data, loading, error, reload } = useApiQuery((api) => api.adminDashboard());
+    if (loading) return <Spinner label="Loading dashboard" />;
+    if (error) return <ErrorState message={error} onRetry={reload} />;
     return (
-        <div className="text-slate-500">
-            <h1 className="text-2xl">Admin <span className="text-slate-800 font-medium">Dashboard</span></h1>
-
-            {/* Cards */}
-            <div className="flex flex-wrap gap-5 my-10 mt-4">
-                {
-                    dashboardCardsData.map((card, index) => (
-                        <div key={index} className="flex items-center gap-10 border border-slate-200 p-3 px-6 rounded-lg">
-                            <div className="flex flex-col gap-3 text-xs">
-                                <p>{card.title}</p>
-                                <b className="text-2xl font-medium text-slate-700">{card.value}</b>
-                            </div>
-                            <card.icon size={50} className=" w-11 h-11 p-2.5 text-slate-400 bg-slate-100 rounded-full" />
-                        </div>
-                    ))
-                }
+        <>
+            <PageHeader eyebrow="Admin" title="Marketplace overview" text="Every figure here is computed live from the orders, stores and accounts in the data store." />
+            {data.pendingStores > 0 && (
+                <Link href="/admin/approve" className="mb-6 flex items-center gap-3 rounded-xl border border-warn/30 bg-warn/5 px-4 py-3 text-sm text-warn hover:border-warn/60">
+                    <ShieldCheckIcon size={18} aria-hidden="true" /> {data.pendingStores} store application{data.pendingStores > 1 ? "s" : ""} waiting for review
+                </Link>
+            )}
+            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+                <StatCard label="Revenue" value={formatMoney(data.revenue)} icon={BanknoteIcon} hint="All non-cancelled orders" />
+                <StatCard label="Orders" value={data.orders} icon={ClipboardListIcon} />
+                <StatCard label="Live stores" value={data.stores} icon={StoreIcon} hint={`${data.pendingStores} pending`} />
+                <StatCard label="Products" value={data.products} icon={PackageIcon} />
+                <StatCard label="Customers" value={data.customers} icon={UsersIcon} />
+                <StatCard label="Newsletter" value={data.subscribers} icon={MailIcon} hint="Subscribers" />
             </div>
-
-            {/* Area Chart */}
-            <OrdersAreaChart allOrders={dashboardData.allOrders} />
-        </div>
-    )
+            <section className="card mt-8 p-5 sm:p-6" aria-labelledby="chart-title">
+                <h2 id="chart-title" className="mb-4 text-lg font-semibold">Orders per day</h2>
+                <OrdersChart data={data.ordersByDay} />
+            </section>
+        </>
+    );
 }

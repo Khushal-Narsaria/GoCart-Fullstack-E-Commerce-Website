@@ -1,70 +1,70 @@
 'use client'
-import { useEffect, useState } from "react"
-import { toast } from "react-hot-toast"
-import Image from "next/image"
-import Loading from "@/components/Loading"
-import { productDummyData } from "@/assets/assets"
+import Link from "next/link";
+import { PackageIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import toast from "react-hot-toast";
+import { asset, errorMessage, getApi } from "@/lib/api";
+import { formatMoney, useApiQuery } from "@/lib/hooks";
+import { fetchProducts } from "@/lib/features/productSlice";
+import { useAppDispatch } from "@/lib/store";
+import { ButtonLink, EmptyState, ErrorState, PageHeader, Spinner, Toggle } from "@/components/ui";
 
-export default function StoreManageProducts() {
+export default function ManageProducts() {
+    const { data: products, loading, error, reload, setData } = useApiQuery((api) => api.listMyProducts());
+    const dispatch = useAppDispatch();
 
-    const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '$'
+    const toggle = async (p) => {
+        try {
+            const updated = await (await getApi()).toggleStock(p.id);
+            setData((list) => list.map((x) => (x.id === p.id ? updated : x)));
+            dispatch(fetchProducts());
+            toast.success(updated.inStock ? `${p.name} is back in stock` : `${p.name} marked out of stock`);
+        } catch (e) { toast.error(errorMessage(e)); }
+    };
+    const remove = async (p) => {
+        if (!window.confirm(`Delete “${p.name}”? Existing orders keep their copy of the product details.`)) return;
+        try {
+            await (await getApi()).deleteProduct(p.id);
+            setData((list) => list.filter((x) => x.id !== p.id));
+            dispatch(fetchProducts());
+            toast.success("Product deleted");
+        } catch (e) { toast.error(errorMessage(e)); }
+    };
 
-    const [loading, setLoading] = useState(true)
-    const [products, setProducts] = useState([])
-
-    const fetchProducts = async () => {
-        setProducts(productDummyData)
-        setLoading(false)
-    }
-
-    const toggleStock = async (productId) => {
-        // Logic to toggle the stock of a product
-
-
-    }
-
-    useEffect(() => {
-            fetchProducts()
-    }, [])
-
-    if (loading) return <Loading />
-
+    if (loading) return <Spinner label="Loading products" />;
+    if (error) return <ErrorState message={error} onRetry={reload} />;
     return (
         <>
-            <h1 className="text-2xl text-slate-500 mb-5">Manage <span className="text-slate-800 font-medium">Products</span></h1>
-            <table className="w-full max-w-4xl text-left  ring ring-slate-200  rounded overflow-hidden text-sm">
-                <thead className="bg-slate-50 text-gray-700 uppercase tracking-wider">
-                    <tr>
-                        <th className="px-4 py-3">Name</th>
-                        <th className="px-4 py-3 hidden md:table-cell">Description</th>
-                        <th className="px-4 py-3 hidden md:table-cell">MRP</th>
-                        <th className="px-4 py-3">Price</th>
-                        <th className="px-4 py-3">Actions</th>
-                    </tr>
-                </thead>
-                <tbody className="text-slate-700">
-                    {products.map((product) => (
-                        <tr key={product.id} className="border-t border-gray-200 hover:bg-gray-50">
-                            <td className="px-4 py-3">
-                                <div className="flex gap-2 items-center">
-                                    <Image width={40} height={40} className='p-1 shadow rounded cursor-pointer' src={product.images[0]} alt="" />
-                                    {product.name}
-                                </div>
-                            </td>
-                            <td className="px-4 py-3 max-w-md text-slate-600 hidden md:table-cell truncate">{product.description}</td>
-                            <td className="px-4 py-3 hidden md:table-cell">{currency} {product.mrp.toLocaleString()}</td>
-                            <td className="px-4 py-3">{currency} {product.price.toLocaleString()}</td>
-                            <td className="px-4 py-3 text-center">
-                                <label className="relative inline-flex items-center cursor-pointer text-gray-900 gap-3">
-                                    <input type="checkbox" className="sr-only peer" onChange={() => toast.promise(toggleStock(product.id), { loading: "Updating data..." })} checked={product.inStock} />
-                                    <div className="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-green-600 transition-colors duration-200"></div>
-                                    <span className="dot absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform duration-200 ease-in-out peer-checked:translate-x-4"></span>
-                                </label>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            <PageHeader eyebrow="Catalogue" title="Products" text={`${products.length} listing${products.length === 1 ? "" : "s"}`} actions={<ButtonLink href="/store/add-product" size="sm">Add product</ButtonLink>} />
+            {products.length === 0 ? <EmptyState icon={PackageIcon} title="No products yet" text="Add your first product to start selling." action={<ButtonLink href="/store/add-product">Add product</ButtonLink>} /> : (
+                <div className="card overflow-x-auto">
+                    <table className="w-full min-w-[640px] text-left text-sm">
+                        <thead className="border-b border-line text-xs uppercase tracking-wider text-subtle">
+                            <tr><th scope="col" className="px-5 py-3 font-medium">Product</th><th scope="col" className="px-5 py-3 font-medium">Category</th><th scope="col" className="px-5 py-3 font-medium">Price</th><th scope="col" className="px-5 py-3 font-medium">In stock</th><th scope="col" className="px-5 py-3 text-right font-medium">Actions</th></tr>
+                        </thead>
+                        <tbody className="divide-y divide-line">
+                            {products.map((p) => (
+                                <tr key={p.id}>
+                                    <td className="px-5 py-3">
+                                        <div className="flex items-center gap-3">
+                                            <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-tile p-1.5"><img src={asset(p.images[0])} alt="" className="max-h-full" /></span>
+                                            <Link href={`/product?id=${p.id}`} className="font-medium hover:text-accent">{p.name}</Link>
+                                        </div>
+                                    </td>
+                                    <td className="px-5 py-3 text-muted">{p.category}</td>
+                                    <td className="px-5 py-3 tabular-nums">{formatMoney(p.price)} <span className="text-xs text-subtle line-through">{formatMoney(p.mrp)}</span></td>
+                                    <td className="px-5 py-3"><Toggle checked={p.inStock} onChange={() => toggle(p)} label={`${p.name} in stock`} /></td>
+                                    <td className="px-5 py-3">
+                                        <div className="flex justify-end gap-1">
+                                            <Link href={`/store/add-product?id=${p.id}`} aria-label={`Edit ${p.name}`} title="Edit" className="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"><PencilIcon size={16} /></Link>
+                                            <button type="button" onClick={() => remove(p)} aria-label={`Delete ${p.name}`} title="Delete" className="grid size-9 place-items-center rounded-lg text-muted hover:bg-danger/10 hover:text-danger"><Trash2Icon size={16} /></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
         </>
-    )
+    );
 }

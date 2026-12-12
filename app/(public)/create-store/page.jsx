@@ -1,93 +1,87 @@
 'use client'
-import { assets } from "@/assets/assets"
-import { useEffect, useState } from "react"
-import Image from "next/image"
-import toast from "react-hot-toast"
-import Loading from "@/components/Loading"
+import { useState } from "react";
+import { ClockIcon, StoreIcon, XCircleIcon } from "lucide-react";
+import toast from "react-hot-toast";
+import { errorMessage, getApi } from "@/lib/api";
+import { useApiQuery } from "@/lib/hooks";
+import { setUser } from "@/lib/features/authSlice";
+import { useAppDispatch } from "@/lib/store";
+import RequireRole from "@/components/RequireRole";
+import ImagePicker from "@/components/ImagePicker";
+import { Button, ButtonLink, EmptyState, ErrorState, Field, PageHeader, Spinner } from "@/components/ui";
 
-export default function CreateStore() {
+const empty = { name: "", username: "", description: "", email: "", contact: "", address: "" };
 
-    const [alreadySubmitted, setAlreadySubmitted] = useState(false)
-    const [status, setStatus] = useState("")
-    const [loading, setLoading] = useState(true)
-    const [message, setMessage] = useState("")
+function StoreForm({ existing, onSubmitted }) {
+    const [form, setForm] = useState(existing ? { ...empty, ...existing } : empty);
+    const [logo, setLogo] = useState(existing?.logo ? [existing.logo] : []);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState("");
+    const dispatch = useAppDispatch();
+    const set = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-    const [storeInfo, setStoreInfo] = useState({
-        name: "",
-        username: "",
-        description: "",
-        email: "",
-        contact: "",
-        address: "",
-        image: ""
-    })
+    const submit = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        setError("");
+        try {
+            const api = await getApi();
+            const store = await api.createStore({ ...form, logo: logo[0] || "" });
+            dispatch(setUser(await api.me()));
+            toast.success("Application submitted");
+            onSubmitted(store);
+        } catch (err) {
+            setError(errorMessage(err));
+            setSaving(false);
+        }
+    };
 
-    const onChangeHandler = (e) => {
-        setStoreInfo({ ...storeInfo, [e.target.name]: e.target.value })
+    return (
+        <form onSubmit={submit} className="card grid max-w-3xl gap-5 p-6 sm:p-8">
+            <ImagePicker label="Store logo (optional)" images={logo} onChange={setLogo} max={1} idPrefix="logo" />
+            <div className="grid gap-5 sm:grid-cols-2">
+                <Field label="Store name" name="name" value={form.name} onChange={set} required minLength={3} maxLength={60} />
+                <Field label="Store username" name="username" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase() })} required pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" hint="Your store URL. Lowercase letters, numbers and dashes." />
+            </div>
+            <Field as="textarea" label="Description" name="description" rows={4} value={form.description} onChange={set} required minLength={20} maxLength={600} hint="What do you sell? At least 20 characters." />
+            <div className="grid gap-5 sm:grid-cols-2">
+                <Field label="Contact email" type="email" name="email" value={form.email} onChange={set} required />
+                <Field label="Contact number" type="tel" name="contact" value={form.contact} onChange={set} required />
+            </div>
+            <Field as="textarea" label="Business address" name="address" rows={2} value={form.address} onChange={set} required />
+            {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+            <div><Button type="submit" size="lg" loading={saving}>Submit for review</Button></div>
+        </form>
+    );
+}
+
+function CreateStore() {
+    const { data: store, loading, error, reload, setData } = useApiQuery((api) => api.myStore());
+    const [reapply, setReapply] = useState(false);
+    if (loading) return <Spinner />;
+    if (error) return <ErrorState message={error} onRetry={reload} />;
+
+    if (store && !reapply) {
+        if (store.status === "approved") {
+            return <EmptyState icon={StoreIcon} title={`${store.name} is live`} text="Your store has been approved. Manage products and orders from your dashboard." action={<ButtonLink href="/store">Open seller dashboard</ButtonLink>} />;
+        }
+        if (store.status === "pending") {
+            return <EmptyState icon={ClockIcon} title="Application under review" text={`Thanks! An admin will review ${store.name} soon. You can start listing products as soon as it's approved.`} action={<ButtonLink href="/shop" variant="secondary">Keep browsing</ButtonLink>} />;
+        }
+        return <EmptyState icon={XCircleIcon} title="Your application was not approved" text="You can update your details and apply again." action={<Button onClick={() => setReapply(true)}>Edit and re-apply</Button>} />;
     }
-
-    const fetchSellerStatus = async () => {
-        // Logic to check if the store is already submitted
-
-
-        setLoading(false)
-    }
-
-    const onSubmitHandler = async (e) => {
-        e.preventDefault()
-        // Logic to submit the store details
-
-
-    }
-
-    useEffect(() => {
-        fetchSellerStatus()
-    }, [])
-
-    return !loading ? (
+    return (
         <>
-            {!alreadySubmitted ? (
-                <div className="mx-6 min-h-[70vh] my-16">
-                    <form onSubmit={e => toast.promise(onSubmitHandler(e), { loading: "Submitting data..." })} className="max-w-7xl mx-auto flex flex-col items-start gap-3 text-slate-500">
-                        {/* Title */}
-                        <div>
-                            <h1 className="text-3xl ">Add Your <span className="text-slate-800 font-medium">Store</span></h1>
-                            <p className="max-w-lg">To become a seller on GoCart, submit your store details for review. Your store will be activated after admin verification.</p>
-                        </div>
-
-                        <label className="mt-10 cursor-pointer">
-                            Store Logo
-                            <Image src={storeInfo.image ? URL.createObjectURL(storeInfo.image) : assets.upload_area} className="rounded-lg mt-2 h-16 w-auto" alt="" width={150} height={100} />
-                            <input type="file" accept="image/*" onChange={(e) => setStoreInfo({ ...storeInfo, image: e.target.files[0] })} hidden />
-                        </label>
-
-                        <p>Username</p>
-                        <input name="username" onChange={onChangeHandler} value={storeInfo.username} type="text" placeholder="Enter your store username" className="border border-slate-300 outline-slate-400 w-full max-w-lg p-2 rounded" />
-
-                        <p>Name</p>
-                        <input name="name" onChange={onChangeHandler} value={storeInfo.name} type="text" placeholder="Enter your store name" className="border border-slate-300 outline-slate-400 w-full max-w-lg p-2 rounded" />
-
-                        <p>Description</p>
-                        <textarea name="description" onChange={onChangeHandler} value={storeInfo.description} rows={5} placeholder="Enter your store description" className="border border-slate-300 outline-slate-400 w-full max-w-lg p-2 rounded resize-none" />
-
-                        <p>Email</p>
-                        <input name="email" onChange={onChangeHandler} value={storeInfo.email} type="email" placeholder="Enter your store email" className="border border-slate-300 outline-slate-400 w-full max-w-lg p-2 rounded" />
-
-                        <p>Contact Number</p>
-                        <input name="contact" onChange={onChangeHandler} value={storeInfo.contact} type="text" placeholder="Enter your store contact number" className="border border-slate-300 outline-slate-400 w-full max-w-lg p-2 rounded" />
-
-                        <p>Address</p>
-                        <textarea name="address" onChange={onChangeHandler} value={storeInfo.address} rows={5} placeholder="Enter your store address" className="border border-slate-300 outline-slate-400 w-full max-w-lg p-2 rounded resize-none" />
-
-                        <button className="bg-slate-800 text-white px-12 py-2 rounded mt-10 mb-40 active:scale-95 hover:bg-slate-900 transition ">Submit</button>
-                    </form>
-                </div>
-            ) : (
-                <div className="min-h-[80vh] flex flex-col items-center justify-center">
-                    <p className="sm:text-2xl lg:text-3xl mx-5 font-semibold text-slate-500 text-center max-w-2xl">{message}</p>
-                    {status === "approved" && <p className="mt-5 text-slate-400">redirecting to dashboard in <span className="font-semibold">5 seconds</span></p>}
-                </div>
-            )}
+            <PageHeader eyebrow="Sell on Gearloft" title={reapply ? "Update your application" : "Open your store"} text="Tell us about your business. An admin reviews every store before its products go live." />
+            <StoreForm existing={reapply ? store : null} onSubmitted={(s) => { setReapply(false); setData(s); }} />
         </>
-    ) : (<Loading />)
+    );
+}
+
+export default function Page() {
+    return (
+        <div className="pt-10">
+            <RequireRole roles={["customer", "seller"]}><CreateStore /></RequireRole>
+        </div>
+    );
 }
