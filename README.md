@@ -1,10 +1,11 @@
 <div align="center">
 
-# Gearloft: a multi-vendor marketplace
+# Gearloft · Multi-vendor marketplace
 
-**Sign up, open a store, get approved by an admin, list products, check out with coupons and track orders. Every flow works, both on a static GitHub Pages demo and on a real Next.js + Prisma server.**
+[**Visit the storefront ↗**](https://khushal-narsaria.github.io/GoCart-Fullstack-E-Commerce-Website/) · [Getting started](#getting-started) · [Screenshots](#screenshots) · [Portfolio](https://khushal-narsaria.github.io/)
 
-[![Live demo](https://img.shields.io/badge/demo-live-e8b04b)](https://khushal-narsaria.github.io/GoCart-Fullstack-E-Commerce-Website/)
+Use the shopper account to build a cart, then switch roles to see how the seller handles orders and an administrator reviews stores.
+
 [![CI](https://github.com/Khushal-Narsaria/GoCart-Fullstack-E-Commerce-Website/actions/workflows/ci.yml/badge.svg)](https://github.com/Khushal-Narsaria/GoCart-Fullstack-E-Commerce-Website/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
 ![TypeScript data layer](https://img.shields.io/badge/data_layer-TypeScript-3178c6?logo=typescript&logoColor=white)
@@ -13,7 +14,6 @@
 
 </div>
 
-> **Live demo:** [khushal-narsaria.github.io/GoCart-Fullstack-E-Commerce-Website](https://khushal-narsaria.github.io/GoCart-Fullstack-E-Commerce-Website/)
 > The Pages demo runs the whole marketplace in your browser: data is saved in `localStorage` and seeded with a demo catalogue. Use **Reset demo data** in the top banner to start again.
 
 ![Gearloft home page](docs/screenshots/home-desktop.png)
