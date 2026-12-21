@@ -37,27 +37,27 @@ export default function Home() {
             {/* Hero bento */}
             <section className="grid gap-4 lg:grid-cols-[1.6fr_1fr]" aria-labelledby="hero-title">
                 <div className="card grain relative flex min-h-[420px] flex-col justify-between overflow-hidden p-7 sm:p-12">
-                    <div className="relative z-10 max-w-lg animate-rise">
+                    <div className="relative z-10 max-w-lg animate-rise storefront-copy">
                         <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-1 text-xs text-muted">
                             <BadgeCheckIcon size={14} className="text-accent" aria-hidden="true" /> Every store is reviewed before it sells
                         </p>
                         <h1 id="hero-title" className="text-4xl font-semibold leading-[1.05] sm:text-6xl">
-                            Considered tech from <span className="text-accent">independent</span> sellers.
+                            Everyday tech for <span className="text-accent">work and play.</span>
                         </h1>
-                        <p className="mt-5 max-w-md text-muted">One cart across many shops. Prices are checked at checkout, coupons are validated on the spot, and every order is tracked by its seller.</p>
+                        <p className="mt-5 max-w-md text-muted">Shop headphones, desk accessories and wearables from independent sellers, all in one cart.</p>
                         <div className="mt-8 flex flex-wrap gap-3">
-                            <ButtonLink href="/shop" size="lg">Browse the shop <ArrowRightIcon size={16} aria-hidden="true" /></ButtonLink>
+                            <ButtonLink href="/shop" size="lg">Shop all products <ArrowRightIcon size={16} aria-hidden="true" /></ButtonLink>
                             <ButtonLink href="/create-store" size="lg" variant="secondary">Open a store</ButtonLink>
                         </div>
                     </div>
-                    <img src={asset("/catalog/hero-model.webp")} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-2 right-0 hidden w-[42%] max-w-sm opacity-90 md:block" />
+                    <img src={asset("/catalog/hero-model.webp")} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-2 right-0 hidden w-[38%] max-w-sm md:block" />
                     <p className="relative z-10 mt-10 text-sm text-subtle">
                         {loading ? "Loading catalogue…" : `${list.length} products from ${stores} verified stores`}
                     </p>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
                     {[
-                        { title: "Studio-grade audio", text: "Headphones, earbuds & speakers", href: "/shop?category=Audio", img: "/catalog/hero-1.webp" },
+                        { title: "Headphones and speakers", text: "Explore the audio collection", href: "/shop?category=Audio", img: "/catalog/hero-1.webp" },
                         { title: "On your wrist", text: "Smartwatches & sport trackers", href: "/shop?category=Wearables", img: "/catalog/hero-2.webp" },
                     ].map((t) => (
                         <Link key={t.title} href={t.href} className="card group flex items-center justify-between gap-4 overflow-hidden p-6 transition-colors hover:border-line-strong">
@@ -66,8 +66,8 @@ export default function Home() {
                                 <p className="mt-1 text-sm text-muted">{t.text}</p>
                                 <span className="mt-4 inline-flex items-center gap-1 text-sm text-accent">Shop now <ArrowRightIcon size={14} className="transition-transform group-hover:translate-x-1" aria-hidden="true" /></span>
                             </div>
-                            <div className="grid size-28 shrink-0 place-items-center rounded-2xl bg-tile">
-                                <img src={asset(t.img)} alt="" className="max-h-24 w-auto transition-transform duration-300 group-hover:scale-105" />
+                            <div className="grid size-20 sm:size-28 shrink-0 place-items-center rounded-2xl bg-tile">
+                                <img src={asset(t.img)} alt="" className="max-h-16 sm:max-h-24 max-w-full w-auto transition-transform duration-300 group-hover:scale-105" />
                             </div>
                         </Link>
                     ))}
