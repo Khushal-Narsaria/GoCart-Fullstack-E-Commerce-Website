@@ -32,10 +32,10 @@ function ProductView({ product }) {
                 <span className="truncate text-muted" aria-current="page">{product.name}</span>
             </nav>
 
-            <div className="grid gap-10 lg:grid-cols-2">
-                <div className="flex flex-col-reverse gap-3 sm:flex-row">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+                <div className="flex min-w-0 flex-col-reverse gap-3 sm:flex-row">
                     {product.images.length > 1 && (
-                        <div className="flex gap-3 sm:flex-col" role="group" aria-label="Product images">
+                        <div className="flex max-w-full flex-wrap gap-3 sm:flex-col" role="group" aria-label="Product images">
                             {product.images.map((src, i) => (
                                 <button key={i} type="button" onClick={() => setImage(i)} aria-label={`Show image ${i + 1}`} aria-pressed={image === i}
                                     className={`grid size-20 place-items-center rounded-xl bg-tile p-2 ring-2 ${image === i ? "ring-accent" : "ring-transparent"}`}>
@@ -44,8 +44,8 @@ function ProductView({ product }) {
                             ))}
                         </div>
                     )}
-                    <div className="grid aspect-square flex-1 place-items-center rounded-3xl bg-tile p-[12%]">
-                        <img src={asset(product.images[image])} alt={product.name} className="max-h-full w-auto object-contain" />
+                    <div className="grid aspect-square w-full min-w-0 grid-cols-1 place-items-center sm:w-auto sm:flex-1 rounded-3xl bg-tile p-[12%]">
+                        <img src={asset(product.images[image])} alt={product.name} className="h-full min-h-0 w-full min-w-0 object-contain" />
                     </div>
                 </div>
 
