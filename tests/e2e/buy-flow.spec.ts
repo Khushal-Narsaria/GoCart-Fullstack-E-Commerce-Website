@@ -4,7 +4,7 @@ import { trackErrors } from "./track";
 test("a new customer signs up, uses a first-order coupon and places an order", async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("independent");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Everyday tech for work and play.");
 
     // Browse to a product and add it to the cart
     await page.goto("/shop/?category=Audio");
